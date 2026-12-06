@@ -44,6 +44,15 @@ public sealed class JobService(
         if (outputs.Count == 0)
             return Error.Validation(description: "At least one output is required.");
 
+        var renderBodyJson = renderBody.GetRawText();
+        var maxRenderBodyChars = Math.Max(1024, options.Value.MaxRenderBodyChars);
+        if (renderBodyJson.Length > maxRenderBodyChars)
+        {
+            return Error.Validation(
+                description: $"render.body exceeds the maximum length of {maxRenderBodyChars:N0} characters."
+            );
+        }
+
         var webhookError = JobWebhookDispatcher.ValidateWebhookUrl(webhookUrl);
         if (webhookError is not null)
             return Error.Validation(description: webhookError);
@@ -91,7 +100,7 @@ public sealed class JobService(
             RenderEngine = engine,
             RenderInput = renderInput.Trim().ToLowerInvariant(),
             RenderOutput = renderOutput.Trim().ToLowerInvariant(),
-            RenderBodyJson = renderBody.GetRawText(),
+            RenderBodyJson = renderBodyJson,
             OutputsJson = JobDeliverySerializer.Serialize(outputs),
             WebhookUrl = string.IsNullOrWhiteSpace(webhookUrl) ? null : webhookUrl.Trim(),
             MaxAttempts = Math.Max(1, options.Value.DefaultMaxAttempts),

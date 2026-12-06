@@ -7,6 +7,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 ### Added
 
 - `Dockerfile` + `.github/workflows/docker.yml`: multi-arch image `ghcr.io/oxykit-dev/oxykit-flow` (release tags, `edge` from master)
+- Request/artifact size caps: `Jobs:MaxRequestBodyBytes`, `Jobs:MaxRenderBodyChars`, `Artifacts:MaxArtifactBytes`
+- Composite job indexes `(Status, CreatedAt)` and `(Status, ProcessingStartedAt)`
+
+### Security
+
+- Webhook SSRF hardening: reject private/loopback literal hosts and URL credentials; disable redirects; connect-time IP block
+- Constant-time API-key compare (SHA-256 + `FixedTimeEquals`)
+
+### Fixed
+
+- Refresh processing lease before each job execute so later batch members are not reclaimed while earlier jobs still run
 
 ### Removed
 

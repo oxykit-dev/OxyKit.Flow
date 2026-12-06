@@ -49,6 +49,8 @@ public sealed class CreateJobRequestValidator : AbstractValidator<CreateJobReque
         RuleFor(x => x.WebhookUrl)
             .Must(url => JobWebhookDispatcher.ValidateWebhookUrl(url) is null)
             .When(x => !string.IsNullOrWhiteSpace(x.WebhookUrl))
-            .WithMessage("webhookUrl must be an absolute http or https URL.");
+            .WithMessage(
+                "webhookUrl must be a public absolute http or https URL (no private or loopback hosts)."
+            );
     }
 }

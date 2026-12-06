@@ -31,6 +31,8 @@ public sealed class FlowDbContext(DbContextOptions<FlowDbContext> options) : DbC
 
         job.HasIndex(j => j.Status);
         job.HasIndex(j => j.CreatedAt);
+        job.HasIndex(j => new { j.Status, j.CreatedAt });
+        job.HasIndex(j => new { j.Status, j.ProcessingStartedAt });
 
         job.HasMany<JobDelivery>()
             .WithOne(d => d.Job)

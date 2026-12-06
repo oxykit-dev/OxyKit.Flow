@@ -74,6 +74,19 @@ public sealed class Job
         UpdatedAt = DateTime.UtcNow;
     }
 
+    /// <summary>
+    /// Resets the stuck-reclaim lease clock. Call immediately before execute so later jobs
+    /// in a claimed batch are not reclaimed while earlier jobs still run.
+    /// </summary>
+    public void RefreshProcessingLease()
+    {
+        if (Status != JobStatus.Processing)
+            return;
+
+        ProcessingStartedAt = DateTime.UtcNow;
+        UpdatedAt = DateTime.UtcNow;
+    }
+
     public void MarkAsCompleted()
     {
         Status = JobStatus.Completed;

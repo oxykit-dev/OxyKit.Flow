@@ -93,6 +93,11 @@ public sealed class JobQueueProcessor(
             var terminal = false;
             try
             {
+                // Lease starts at claim for the whole batch; refresh per job so a slow early
+                // job does not make later batch members look stuck to another worker.
+                job.RefreshProcessingLease();
+                await db.SaveChangesAsync(cancellationToken);
+
                 logger.LogInformation(
                     "Processing job {JobId} (attempt {Attempt}/{Max})",
                     job.Id,

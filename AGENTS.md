@@ -72,7 +72,10 @@ Admin: `GET /api/v1/jobs` (`status`, `limit` 1–100) · `POST /api/v1/jobs/{id}
 | `ConnectionStrings:SQLiteConnection` | e.g. `Data Source=data/oxykit-flow.db` |
 | `ConnectionStrings:PostgreSQLConnection` | e.g. `Host=…;Database=oxykit_flow;…` |
 | `Artifacts:Root` | filesystem cache root (default `data/artifacts`; compose `/data/artifacts`) |
-| `Webhooks:DefaultUrl` | fallback absolute http(s) URL when job omits `webhookUrl` |
+| `Artifacts:MaxArtifactBytes` | max cached render bytes (default 50 MiB) |
+| `Jobs:MaxRequestBodyBytes` | Kestrel max request body (default 10 MiB) |
+| `Jobs:MaxRenderBodyChars` | max `render.body` JSON length (default 5 MiB chars) |
+| `Webhooks:DefaultUrl` | fallback absolute http(s) URL when job omits `webhookUrl` (public hosts only) |
 | `Webhooks:SigningSecret` | optional HMAC-SHA256 over POST body → `X-OxyKit-Flow-Signature` |
 | `Webhooks:TimeoutSeconds` | best-effort POST timeout (default 5) |
 
@@ -115,7 +118,8 @@ Shared libs (NuGet): `OxyKit.Observability` + `OxyKit.OpenTelemetry` — see [Ob
 - Client idempotency via unique `Idempotency-Key`; processor claim via `IJobClaimStore` (provider-specific) + status
 - Delivery checkpoints: `JobDelivery` per output; retries skip `Succeeded`; Mail key `{jobId:N}:{ordinal}`
 - Artifact cache: `IArtifactCache` / `FileArtifactCache` under `Artifacts:Root`; skip Render on delivery-only retry; clear on `Completed`
-- Webhooks: best-effort only (`IJobWebhookDispatcher`); never fail or re-queue the job on webhook errors
+- Webhooks: best-effort only (`IJobWebhookDispatcher`); never fail or re-queue the job on webhook errors. Reject private/loopback literal hosts + URL credentials; no redirects; connect-time IP block
+- Queue lease: refresh `ProcessingStartedAt` immediately before each job execute (batch claim alone must not expire later members)
 - **Mail output:** Flow owns the job; Mail owns delivery. Fail/re-queue the job only when Mail rejects the handoff (non-2xx or missing `emailId`). Requires `OxyKit.Mail:ApiKey` (compose: oxykit-compose `./scripts/bootstrap-mail.sh` or manual `FLOW_MAIL_API_KEY` + Flow restart) — empty key → mail deliveries fail
 - **file / ftp / sftp:** checkpoint skip on retry; write via `*.partial` then rename/move into the final path (overwrite). Crash mid-write leaves partial, not a second final sibling; crash after finalize but before Flow saves `Succeeded` still re-sends (overwrite). Mail hole closed via `Idempotency-Key`
 - **FTP/SFTP:** in-process providers; credentials only in `Outputs:Transfer:Profiles`; validate profile + protocol at job create (`TransferOutputValidator`)

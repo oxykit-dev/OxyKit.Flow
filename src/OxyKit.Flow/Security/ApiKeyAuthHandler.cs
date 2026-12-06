@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -30,7 +32,7 @@ public sealed class ApiKeyAuthHandler(
 
         if (
             !Request.Headers.TryGetValue(settings.ApiKeyHeader, out var provided)
-            || !string.Equals(provided.ToString(), settings.ApiKey, StringComparison.Ordinal)
+            || !ApiKeysMatch(provided.ToString(), settings.ApiKey)
         )
         {
             return Task.FromResult(AuthenticateResult.Fail("Unauthorized."));
@@ -45,5 +47,16 @@ public sealed class ApiKeyAuthHandler(
         );
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), AuthSchemeNames.ApiKey);
         return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+
+    /// <summary>
+    /// Hash first so <see cref="CryptographicOperations.FixedTimeEquals"/> always compares
+    /// equal-length digests (no length oracle).
+    /// </summary>
+    private static bool ApiKeysMatch(string provided, string expected)
+    {
+        var providedHash = SHA256.HashData(Encoding.UTF8.GetBytes(provided));
+        var expectedHash = SHA256.HashData(Encoding.UTF8.GetBytes(expected));
+        return CryptographicOperations.FixedTimeEquals(providedHash, expectedHash);
     }
 }

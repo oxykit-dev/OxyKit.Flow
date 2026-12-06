@@ -21,6 +21,31 @@ public sealed class JobWebhookDispatcherTests
         JobWebhookDispatcher.ValidateWebhookUrl(null).Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("https://127.0.0.1/hook")]
+    [InlineData("http://localhost/hook")]
+    [InlineData("https://[::1]/hook")]
+    [InlineData("https://169.254.169.254/latest/meta-data")]
+    [InlineData("https://10.0.0.5/hook")]
+    [InlineData("https://192.168.1.10/hook")]
+    [InlineData("https://172.16.0.1/hook")]
+    [InlineData("https://user:pass@example.com/hook")]
+    public void ValidateWebhookUrl_RejectsPrivateOrCredentialed(string url)
+    {
+        JobWebhookDispatcher.ValidateWebhookUrl(url).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("127.0.0.1")]
+    [InlineData("10.1.2.3")]
+    [InlineData("192.168.0.1")]
+    [InlineData("169.254.169.254")]
+    [InlineData("100.64.1.1")]
+    public void IsBlockedAddress_RejectsPrivateRanges(string ip)
+    {
+        JobWebhookDispatcher.IsBlockedAddress(System.Net.IPAddress.Parse(ip)).Should().BeTrue();
+    }
+
     [Fact]
     public void ResolveUrl_PrefersJobOverDefault()
     {

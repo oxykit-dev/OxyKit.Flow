@@ -108,6 +108,10 @@ namespace OxyKit.Flow.Infrastructure.Sqlite.Migrations
 
                     b.HasIndex("Status");
 
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("Status", "ProcessingStartedAt");
+
                     b.ToTable("Jobs", (string)null);
                 });
 

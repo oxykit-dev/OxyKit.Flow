@@ -52,6 +52,14 @@ public sealed class FileArtifactCache(IOptions<ArtifactCacheOptions> options, IL
         CancellationToken cancellationToken = default
     )
     {
+        var maxBytes = Math.Max(1024, options.Value.MaxArtifactBytes);
+        if (artifact.Content.LongLength > maxBytes)
+        {
+            throw new InvalidOperationException(
+                $"Artifact exceeds the maximum size of {maxBytes:N0} bytes."
+            );
+        }
+
         var dir = JobDir(jobId);
         Directory.CreateDirectory(dir);
 

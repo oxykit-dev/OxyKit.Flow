@@ -27,6 +27,30 @@ public sealed class DualAuthTests : IClassFixture<FlowWebApplicationFactory>, ID
     public void Dispose() => _client.Dispose();
 
     [Fact]
+    public async Task ListJobs_SucceedsWithApiKey_WhenJwtAlsoConfigured()
+    {
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-OxyKit-Flow-Key", "dev-flow-key");
+
+        var response = await client.GetAsync("/api/v1/jobs/", TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+    }
+
+    [Fact]
+    public async Task ListJobs_WrongApiKey_DoesNotFallThroughToBearer()
+    {
+        using var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-OxyKit-Flow-Key", "not-the-key");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer",
+            CreateToken("Admin")
+        );
+
+        var response = await client.GetAsync("/api/v1/jobs/", TestContext.Current.CancellationToken);
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
     public async Task ListJobs_SucceedsWithBearerAdmin()
     {
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(

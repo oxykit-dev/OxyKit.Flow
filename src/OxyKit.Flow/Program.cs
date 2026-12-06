@@ -25,6 +25,13 @@ builder.Services.Configure<JobOptions>(builder.Configuration.GetSection(JobOptio
 builder.Services.Configure<ArtifactCacheOptions>(
     builder.Configuration.GetSection(ArtifactCacheOptions.SectionName)
 );
+
+var jobLimits =
+    builder.Configuration.GetSection(JobOptions.SectionName).Get<JobOptions>() ?? new JobOptions();
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = Math.Max(1024, jobLimits.MaxRequestBodyBytes);
+});
 builder.Services.Configure<WebhookOptions>(
     builder.Configuration.GetSection(WebhookOptions.SectionName)
 );
@@ -73,7 +80,8 @@ builder
             var timeout = sp.GetRequiredService<IOptions<WebhookOptions>>().Value.TimeoutSeconds;
             http.Timeout = TimeSpan.FromSeconds(timeout <= 0 ? 5 : timeout);
         }
-    );
+    )
+    .ConfigurePrimaryHttpMessageHandler(JobWebhookDispatcher.CreateSafeHandler);
 builder.Services.AddHostedService<JobQueueProcessor>();
 
 builder.Services.SwaggerDocument(o =>
